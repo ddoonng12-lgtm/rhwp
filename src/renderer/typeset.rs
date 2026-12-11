@@ -2291,9 +2291,18 @@ fn stored_vpos_top_collision(prev: &Paragraph, curr: &Paragraph) -> bool {
         return false;
     }
 
-    // 앞 문단이 통째로 단 맨 위 한 줄에 있었고(첫 줄·마지막 줄 모두 vpos 0),
-    // 0 보다 아래에서 끝났는데 다음 문단이 다시 맨 위를 주장한다.
-    prev_first.vertical_pos == 0
+    // 앞 문단의 마지막 줄이 단 맨 위(vpos 0)에 있었고 0 보다 아래에서 끝났는데
+    // 다음 문단이 다시 맨 위를 주장한다. 앞 문단은 통째로 맨 위 한 줄에 있었거나
+    // (첫 줄·마지막 줄 모두 vpos 0), 여러 쪽에 걸친 문단이 문단 안 vpos 되감김으로
+    // 마지막 줄을 새 쪽 맨 위에서 시작했을 수 있다(앞선 줄 중 vpos > 0 이 있고
+    // 마지막 줄만 0). 후자도 마지막 줄이 그 쪽 맨 위를 차지했으므로 같은 충돌이다.
+    let prev_last_starts_column = prev_first.vertical_pos == 0
+        || prev
+            .line_segs
+            .iter()
+            .filter(|ls| !is_synthetic_line_seg(ls))
+            .any(|ls| ls.vertical_pos > 0);
+    prev_last_starts_column
         && prev_last.vertical_pos == 0
         && curr_first.vertical_pos == 0
         && prev_last.column_start == curr_first.column_start

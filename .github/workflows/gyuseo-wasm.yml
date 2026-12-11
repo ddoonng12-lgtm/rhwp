@@ -1,0 +1,35 @@
+# 한글뷰어 앱용 WASM 빌드 (개인 포크 전용)
+name: gyuseo-wasm
+on:
+  push:
+    branches: [gyuseo-viewer]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: gyuseo-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: gyuseo-wasm-
+      - name: Build WASM
+        run: sh scripts/wasm-pack-locked.sh --target web --release --out-dir pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rhwp-wasm-pkg
+          path: |
+            pkg/rhwp.js
+            pkg/rhwp_bg.wasm
+            pkg/rhwp.d.ts
+            pkg/package.json
