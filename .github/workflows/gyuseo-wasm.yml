@@ -4,6 +4,8 @@ on:
   push:
     branches: [gyuseo-viewer]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -33,3 +35,14 @@ jobs:
             pkg/rhwp_bg.wasm
             pkg/rhwp.d.ts
             pkg/package.json
+      - name: Publish to gyuseo-wasm-out branch
+        run: |
+          set -eu
+          mkdir /tmp/out && cp pkg/rhwp.js pkg/rhwp_bg.wasm pkg/rhwp.d.ts pkg/package.json /tmp/out/
+          echo "${GITHUB_SHA}" > /tmp/out/SOURCE_SHA
+          cd /tmp/out
+          git init -q -b gyuseo-wasm-out
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "wasm build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gyuseo-wasm-out
